@@ -3,9 +3,11 @@ import './study-ui.css';
 import './lesson-completion.css';
 import './chapter-completion.css';
 import './streak-completion.css';
+import './course-finale.css';
 import { streakMarkup, animateStreakCompletion } from './streak-completion.js';
 import { animateChapterCompletion } from './chapter-completion.js';
 import { animateLessonCompletion } from './lesson-completion.js';
+import { openCourseFinale, finaleWords } from './course-finale.js';
 import curriculum from './data/curriculum.json';
 import { LESSON_SIZE, fillLesson, interleaveMistakes, needsMistakeReview, recordLessonAnswer, topics, readProgress, readSession, recordAnswer, lessonQueue, optionsFor, masteryFor, PROGRESS_KEY, SESSION_KEY, GAME_KEY, DAILY_GOAL, dayKey, readGame, awardXP, gameStats, levelPath, levelQuestions, completeLevel, exerciseFor, matchingPairs, shuffled, binaryResponses, varyLesson, DRAFTS_KEY, draftKey, readDrafts, isOpenAnswerCorrect, checkOpenAnswer, isModelQuestion, usesModel, modelAvailable, modelMuscleIds, modelChoiceCards } from './learning.js';
 import { lessonMomentum, lessonInterlude } from './lesson-motivation.js';
@@ -35,6 +37,22 @@ let route = '';
 // A visual reward for the next path visit only; never stored with progress.
 let pathRewardLevelId = null;
 let stopCompletionAnimation = null;
+const FINALE_SEEN_KEY = 'motionstudy.finale-seen.v1';
+let finaleOpen = false;
+// Opens once per device for anyone who has finished every lesson, also when they finished before it existed.
+function showCourseFinale(afterClose = () => {}) {
+  if (finaleOpen || document.querySelector('dialog[open]')) return false;
+  try { if (storage.getItem(FINALE_SEEN_KEY)) return false; } catch { return false; }
+  const levels = levelPath(game);
+  if (!levels.length || !levels.every(level => level.done)) return false;
+  finaleOpen = true;
+  openCourseFinale({ words: finaleWords(curriculum.cards), onClose: () => {
+    finaleOpen = false;
+    try { storage.setItem(FINALE_SEEN_KEY, String(Date.now())); } catch {}
+    afterClose();
+  } });
+  return true;
+}
 let renderedResultSession = null;
 let pendingStreakSession = null;
 let atlasSearchQuery = '';
@@ -200,6 +218,7 @@ function renderHome() {
   $('#learning').innerHTML = (!current && !topic ? lessonCard : '') + '<div class="study-status"><div class="learning-path">' + path + '</div></div>';
   resetAtlas();
   $('.atlas-panel').hidden = true;
+  showCourseFinale();
 }
 function groupProgressMarkup(group, earnedLevelId = null) {
   const position = degrees => {
@@ -643,10 +662,11 @@ function finish() {
     $('.atlas-panel').hidden = true;
     focusLessonContent();
     renderedResultSession = session;
+    const finale = justFinished && showCourseFinale(() => $('#result-title')?.focus({ preventScroll: true }));
     const completionCard = $('.completion-card');
     if (completionCard) {
       const stopLesson = animateLessonCompletion(completionCard, { xp: session.xp || 0, animate: justFinished && session.answered > 0 });
-      const stopChapter = finishedChapter ? animateChapterCompletion(completionCard) : null;
+      const stopChapter = finishedChapter && !finale ? animateChapterCompletion(completionCard) : null;
       stopCompletionAnimation = () => { stopLesson(); stopChapter?.(); };
     }
     if (justFinished && session.answered > 0) document.dispatchEvent?.(new Event('motionstudy:lesson-completed'));
