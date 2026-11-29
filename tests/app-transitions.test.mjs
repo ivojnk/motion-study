@@ -9,6 +9,7 @@ import * as groups from '../src/lesson-groups.js';
 import * as lessonModels from '../src/lesson-models.js';
 import { streakMarkup } from '../src/streak-completion.js';
 import { choicePalette } from '../src/muscle-choice.js';
+import { finaleWords } from '../src/course-finale.js';
 
 const curriculum = JSON.parse(fs.readFileSync(new URL('../src/data/curriculum.json', import.meta.url)));
 // Execute the app's actual transitions; mock only browser boundaries, not grading/storage logic.
@@ -62,7 +63,9 @@ function app(data = {}, locks, options = {}) {
   };
   const storage = { getItem: key => data[key] || null, setItem: (key, value) => { if (options.blocked) throw new Error('QuotaExceededError'); data[key] = value; } };
   let reloads = 0;
-  const context = { ...learning, ...progression, ...motivation, ...groups, ...lessonModels, choicePalette, streakMarkup, curriculum, Map, Set, Date, Math, Number, String, JSON, Error, Boolean, Event,
+  const finales = [];
+  const context = { ...learning, ...progression, ...motivation, ...groups, ...lessonModels, choicePalette, streakMarkup, curriculum,
+    finaleWords, openCourseFinale: options => finales.push(options), Map, Set, Date, Math, Number, String, JSON, Error, Boolean, Event,
     location: { hash: '', reload() { reloads++; } }, navigator: locks ? { locks } : {},
     document: { body: { classList: { toggle(name, active) { if (active) bodyClasses.add(name); else bodyClasses.delete(name); } } }, querySelector, querySelectorAll: () => [], dispatchEvent(event) { events.push({ type: event.type, html: node('#learning').innerHTML }); } },
     window: { localStorage: storage, motionStudyAnalytics: { lessonFinished: session => analyticsEvents.push(session) }, scrollTo() {}, requestAnimationFrame(callback) { callback(); }, matchMedia: () => ({ matches: false }) } };
@@ -70,7 +73,7 @@ function app(data = {}, locks, options = {}) {
   vm.runInContext(source, context);
   const api = context.api;
   if (!options.modelUnavailable) api.viewerReady();
-  return { ...api, data, storage, events, analyticsEvents, prepareUpdate: () => context.window.motionStudyPrepareUpdate(), reloads: () => reloads, focused: () => bodyClasses.has('lesson-focus'), html: () => node('#learning').innerHTML, element: node,
+  return { ...api, data, storage, events, analyticsEvents, finales, prepareUpdate: () => context.window.motionStudyPrepareUpdate(), reloads: () => reloads, focused: () => bodyClasses.has('lesson-focus'), html: () => node('#learning').innerHTML, element: node,
     startLesson(region = 'basis', levelId = 'basis:0') { api.start(region, levelId); api.navigate(); api.prepare(); },
     go(hash) { context.location.hash = hash; api.navigate(); },
     play(correct = true) { const session = api.read().session; const q = curriculum.questions.find(q => q.id === session.ids[session.index]); return api.answer(session.options.indexOf(correct ? q.answer : q.distractors[0])); }
@@ -1573,4 +1576,27 @@ test('extra explanation is a collapsed disclosure after grading with existing le
   const restored = app(instance.data); restored.go('#les/daily');
   assert.match(restored.html(), /<details class="extra-explanation">/);
   assert.equal(xp(restored), 5);
+});
+
+test('the course finale opens once after the very last lesson, and once for learners who finished earlier', () => {
+  const lastTopic = learning.topics.at(-1).id;
+  const { instance } = finalChapterResult({ region: lastTopic, earlierChapters: true });
+  assert.equal(instance.finales.length, 1);
+  assert.ok(instance.finales[0].words.includes('Deltoideus'));
+  assert.doesNotMatch(instance.html(), /chapter-celebrating/);
+  instance.finales[0].onClose();
+  instance.go('#leren');
+  assert.equal(instance.finales.length, 1);
+
+  const allDone = learning.levelPath({ completed: [] }).map(level => level.id);
+  const earlier = app({ [learning.GAME_KEY]: JSON.stringify({ days: {}, completed: allDone }) });
+  earlier.go('#leren');
+  assert.equal(earlier.finales.length, 1);
+  earlier.finales[0].onClose();
+  earlier.go('#voortgang'); earlier.go('#leren');
+  assert.equal(earlier.finales.length, 1);
+
+  const notDone = app({ [learning.GAME_KEY]: JSON.stringify({ days: {}, completed: allDone.slice(0, -1) }) });
+  notDone.go('#leren');
+  assert.equal(notDone.finales.length, 0);
 });

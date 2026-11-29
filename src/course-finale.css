@@ -1,0 +1,70 @@
+.course-finale {
+  --finale-paper: #fcfbf8;
+  --finale-cream: #fff4e2;
+  --finale-pink: #e23d78;
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+  background: var(--finale-paper); color: #302d39;
+}
+.course-finale::backdrop { background: var(--finale-paper); }
+.finale-wall {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 12px; overflow: hidden; font-family: 'DM Sans Variable', sans-serif; line-height: .98; letter-spacing: -.02em;
+}
+.finale-row { display: flex; justify-content: space-between; gap: .22em; white-space: nowrap; flex-shrink: 0; }
+.finale-row b { color: var(--tint); font-weight: inherit; display: inline-flex; }
+.finale-row i { font-style: normal; display: inline-block; text-align: center; }
+.finale-center {
+  position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: clamp(16px, 3vh, 28px);
+  padding: 16px; pointer-events: none;
+}
+.finale-burst {
+  position: absolute; inset: 0; margin: auto; width: min(118vw, 760px); height: min(118vw, 760px);
+  filter: drop-shadow(0 18px 40px #2b175a40);
+}
+.finale-title {
+  position: relative; display: grid; justify-items: center; gap: .02em; margin: 0;
+  font-family: 'DM Sans Variable', sans-serif; font-weight: 1000; letter-spacing: -.01em; line-height: 1;
+  font-size: clamp(44px, 12vw, 104px); text-align: center;
+}
+.finale-title:focus { outline: none; }
+.finale-line { display: flex; align-items: flex-end; }
+.finale-space { width: .26em; }
+/* A ring of shadows gives each letter a thick rounded outline, then a deep drop shadow. */
+.finale-line > span:not(.finale-space) {
+  --ink: var(--finale-pink); --r: .075em; --d: .053em;
+  display: inline-block; color: var(--fill, var(--finale-cream));
+  transform: rotate(calc((var(--i) * 37 % 15 - 7) * 1deg)) translateY(calc((var(--i) * 13 % 5 - 2) * .03em));
+  text-shadow:
+    0 calc(var(--r) * -1) var(--ink), var(--d) calc(var(--d) * -1) var(--ink), var(--r) 0 var(--ink), var(--d) var(--d) var(--ink),
+    0 var(--r) var(--ink), calc(var(--d) * -1) var(--d) var(--ink), calc(var(--r) * -1) 0 var(--ink), calc(var(--d) * -1) calc(var(--d) * -1) var(--ink),
+    .03em calc(var(--r) * -.92) var(--ink), calc(var(--r) * .92) .03em var(--ink), -.03em calc(var(--r) * .92) var(--ink), calc(var(--r) * -.92) -.03em var(--ink),
+    0 .14em 0 #2b175a66;
+}
+.finale-pop { font-size: .86em; }
+.finale-pop > span:not(.finale-space) { --fill: var(--finale-cream); --ink: var(--finale-pink); }
+.finale-close {
+  position: relative; pointer-events: auto; min-height: 52px; padding: 14px 26px; border: 2px solid #4e2b87; border-bottom-width: 5px;
+  border-radius: 16px; background: var(--finale-cream); color: #4e2b87; font: 800 16px/1.2 'Manrope Variable', sans-serif;
+  box-shadow: 0 10px 24px #2b175a40;
+}
+.finale-close:hover { background: #fff; }
+.finale-close:active { transform: translateY(2px); border-bottom-width: 3px; }
+.finale-close:focus-visible { outline: 3px solid var(--finale-cream); outline-offset: 4px; }
+.finale-confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+.finale-playing .finale-burst { animation: finale-burst 900ms cubic-bezier(.2, 1.4, .4, 1) both, finale-spin 40s 900ms linear infinite; }
+.finale-playing .finale-line > span:not(.finale-space) { animation: finale-letter 620ms calc(250ms + var(--i) * 55ms) cubic-bezier(.3, 1.6, .5, 1) both; }
+.finale-playing .finale-close { animation: finale-button 500ms 1300ms cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes finale-burst { from { transform: scale(0) rotate(-40deg); } }
+@keyframes finale-spin { to { rotate: 360deg; } }
+@keyframes finale-letter { from { opacity: 0; translate: 0 .6em; scale: .3; } }
+@keyframes finale-button { from { opacity: 0; translate: 0 16px; scale: .9; } }
+
+@media (max-width: 620px) {
+  .finale-close { min-height: 48px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-finale *, .course-finale *::before { animation: none !important; }
+  .finale-confetti { display: none; }
+}
